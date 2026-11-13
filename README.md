@@ -1,0 +1,126 @@
+# Roadside Assistance — Database Design
+
+Group project for the course **Information Systems and Databases** (*Sistemas de Informação e Bases de Dados*, SIBD),
+BSc in Computer Engineering, Faculty of Sciences of the University of Lisbon (FCUL), academic year 2026/2027.
+
+The project designs a relational database for a car club's roadside-assistance service, going from a
+conceptual **entity-relationship model** to an **Oracle SQL schema** with integrity constraints and sample data.
+
+> The project itself was written in Portuguese, so table names, column names and comments in the code are in Portuguese.
+
+## Problem domain
+
+A car club wants to manage the roadside-assistance requests made by its members. The system stores:
+
+- **Members** (*sócios*) and **mechanics** (*mecânicos*), who are both people, with tax number (NIF), ID card number (NIC), mobile phone, date of birth, etc.;
+- **Members' vehicles**, including ownership history (a vehicle can change owners and even return to a previous owner);
+- **Assistance vehicles** and the **shifts** (*turnos*) in which each mechanic drives them;
+- **Assistance requests** (*pedidos de assistência*), identified by the member and a sequence number,
+  which go through the states `ASSISTÊNCIA PEDIDA` (requested) → `ASSISTÊNCIA EM CURSO` (in progress) → `ASSISTÊNCIA CONCLUÍDA` (completed)
+  once they are assigned to a mechanic on shift.
+
+## Repository structure
+
+```
+.
+├── etapa1-modelo-conceptual/
+│   ├── EA.drawio                 # Entity-relationship diagram (draw.io source)
+│   └── EA-RIA.pdf                # Diagram + additional integrity constraints
+├── etapa2-modelo-relacional/
+│   └── SIBD-2627-G06-E2.sql      # DROP / CREATE TABLE / INSERT INTO (Oracle)
+├── docs/
+│   └── etapa1-diagrama-ea.png    # ER diagram image
+└── README.md
+```
+
+## Stages
+
+| Stage | Content | Status |
+|---|---|---|
+| 1 — Conceptual model | Entity-relationship diagram and additional integrity constraints | ✅ Done |
+| 2 — Relational model | Translation into a relational schema with SQL DDL, constraints, and sample data with SQL DML | ✅ Done |
+| 3 | — | 🚧 In progress |
+
+### Stage 1 — Conceptual model
+
+Entity-relationship diagram designed by the group in draw.io, together with the
+additional integrity constraints (*RIA — restrições de integridade adicionais*) that cannot be
+expressed graphically (see [`EA-RIA.pdf`](etapa1-modelo-conceptual/EA-RIA.pdf)).
+
+![Entity-relationship diagram](docs/etapa1-diagrama-ea.png)
+
+### Stage 2 — Relational model
+
+> In this stage, the starting point was a **reference ER diagram provided by the teaching staff**
+> (not our Stage 1 diagram), so table names and structure follow that reference diagram.
+> Some parts of it (addresses and bases) were left out of this stage by the assignment.
+
+The script creates 10 tables:
+
+| Table | Description |
+|---|---|
+| `pessoa` | Person — data shared by members and mechanics (key: `nif`) |
+| `socio` | Member — specialization of `pessoa` (ISA) |
+| `mecanico` | Mechanic — specialization of `pessoa` (ISA) |
+| `veiculo` | Vehicle — data shared by all vehicles (key: `matricula`, the licence plate) |
+| `veiculo_socio` | Member's vehicle — specialization of `veiculo` (ISA) |
+| `veiculo_assistencia` | Assistance vehicle — specialization of `veiculo` (ISA) |
+| `possui` | Ownership periods of a vehicle by a member |
+| `turno` | Shift of a mechanic with an assistance vehicle |
+| `pedido_assistencia` | Assistance request — weak entity of `socio` (key: `socio` + `numero_seq`) |
+| `atribuido` | Assignment of a request to a shift, with start and end times |
+
+```mermaid
+erDiagram
+    pessoa ||--o| socio : "ISA"
+    pessoa ||--o| mecanico : "ISA"
+    veiculo ||--o| veiculo_socio : "ISA"
+    veiculo ||--o| veiculo_assistencia : "ISA"
+    socio ||--o{ possui : "owns"
+    veiculo_socio ||--o{ possui : "owned in"
+    mecanico ||--o{ turno : "works"
+    veiculo_assistencia ||--o{ turno : "used in"
+    socio ||--o{ pedido_assistencia : "makes"
+    veiculo_socio |o--o{ pedido_assistencia : "for"
+    pedido_assistencia ||--o| atribuido : "assigned"
+    turno ||--o{ atribuido : "during"
+```
+
+**Implemented integrity constraints** (named with prefixes such as `pk_`, `fk_`, `un_`, `ck_`, `nn_`,
+and annotated with the number of the corresponding constraint from the conceptual model):
+
+- Primary, foreign and candidate keys (`UNIQUE`), e.g. ID card number and mobile phone must be unique;
+- Value domains with `CHECK`, e.g. gender, vehicle type, request state;
+- Format validation with `REGEXP_LIKE`: Portuguese licence plates (`LL-DD-DD`, `DD-DD-LL`, …)
+  and Portuguese mobile numbers (starting with `91`, `92`, `93`, `96`);
+- Date consistency within the same row, e.g. an assistance must start after its shift starts.
+
+Constraints that **cannot be enforced** with `CHECK` / `UNIQUE` / keys alone
+(because they involve several rows, several tables, or the current date) are listed in a comment
+at the top of the script, e.g. a mechanic's shifts must not overlap.
+
+## How to run
+
+The script targets **Oracle Database** (it uses `NUMBER`, `CASCADE CONSTRAINTS` and `REGEXP_LIKE`).
+
+1. Open a connection to an Oracle database (for example, in Oracle SQL Developer);
+2. Run the whole script:
+
+   ```sql
+   @etapa2-modelo-relacional/SIBD-2627-G06-E2.sql
+   ```
+
+On the first run, the `DROP TABLE` statements fail because the tables don't exist yet.
+This is expected and does not affect the rest of the script.
+
+## Authors — Group 06
+
+- Cristiano Zhou
+- Sofia Ye
+- Bruno Xu
+- Shang Cheng Lin
+
+## Note
+
+Academic work. The assignment statements and the Stage 2 reference diagram belong to the
+SIBD teaching staff at FCUL and are not included in this repository.

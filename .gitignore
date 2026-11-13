@@ -1,0 +1,16 @@
+# Sistema operativo
+.DS_Store
+Thumbs.db
+
+# Backups do draw.io
+*.drawio.bkp
+*.drawio.dtmp
+.$*.drawio*
+
+# Editores
+.vscode/
+.idea/
+
+# Ficheiros temporários
+*.log
+*.tmp
