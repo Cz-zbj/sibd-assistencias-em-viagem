@@ -29,7 +29,8 @@ A car club wants to manage the roadside-assistance requests made by its members.
 ├── etapa2-modelo-relacional/
 │   └── SIBD-2627-G06-E2.sql      # DROP / CREATE TABLE / INSERT INTO (Oracle)
 ├── docs/
-│   └── etapa1-diagrama-ea.png    # ER diagram image
+│   ├── etapa1-diagrama-ea.png       # ER diagram image (light theme)
+│   └── etapa1-diagrama-ea-dark.png  # ER diagram image (dark theme)
 └── README.md
 ```
 
@@ -47,7 +48,10 @@ Entity-relationship diagram designed by the group in draw.io, together with the
 additional integrity constraints (*RIA — restrições de integridade adicionais*) that cannot be
 expressed graphically (see [`EA-RIA.pdf`](etapa1-modelo-conceptual/EA-RIA.pdf)).
 
-![Entity-relationship diagram](docs/etapa1-diagrama-ea.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/etapa1-diagrama-ea-dark.png">
+  <img alt="Entity-relationship diagram" src="docs/etapa1-diagrama-ea.png">
+</picture>
 
 ### Stage 2 — Relational model
 
