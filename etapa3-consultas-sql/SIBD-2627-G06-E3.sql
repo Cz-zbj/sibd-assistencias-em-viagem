@@ -40,11 +40,22 @@ SELECT S.numero, S.nome, p.data, V.matricula,
 --  e que nunca fez o pedido entre 12 e as 18h OU fizeram ate um total de 5 pedidos 
 --  eles nao podem usar veiculos com cor Evening Orchid
 --  ORDENAR pelo numero de socio em ASC ascendente 
-SELECT 
-  FROM socio S, 
- WHERE ((S.nome LIKE 'D%') OR (S.nome LIKE 'M%?))
-    AND ()
- ORDER BY 
+SELECT S.numero, S.nome
+  FROM socio S
+ WHERE ((S.nome LIKE 'D%') OR (S.nome LIKE 'M%'))
+    AND (S.numero NOT IN (SELECT V1.socio
+                            FROM veiculo V1
+                           WHERE (V1.cor = 'Evening Orchid')
+                           ))
+    AND (S.numero NOT IN (SELECT V2.socio
+                            FROM veiculo V2, pedido P
+                           WHERE (V2.matricula = P.veiculo)
+                            AND (P.problema = 'Pneu furado')
+                            AND (TO_CHAR(P.data, 'HH24') BETWEEN '12' AND '17')
+                           GROUP BY V2.socio
+                          HAVING(COUNT(*) > 5)
+                            ))
+ ORDER BY S.numero ASC;
  
  
  
