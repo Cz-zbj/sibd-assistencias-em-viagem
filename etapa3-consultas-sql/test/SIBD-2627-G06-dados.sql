@@ -1,3 +1,7 @@
+-- ----------------------------------------------------------------------------
+-- Dados de teste para a etapa 3 (NÃO é para entregar).
+-- ----------------------------------------------------------------------------
+
 -- Limpar dados antigos (filhos primeiro, pais depois).
 DELETE FROM pedido;
 DELETE FROM turno;
@@ -32,6 +36,16 @@ VALUES (9, 'Diana Faria',   'FEMININO',  TO_DATE('27.04.1995', 'DD.MM.YYYY'));
 INSERT INTO socio (numero, nome, genero, nascimento)
 VALUES (10, 'Rui Costa',    'MASCULINO', TO_DATE('08.12.1980', 'DD.MM.YYYY'));
 
+-- Pedido 3.
+INSERT INTO socio (numero, nome, genero, nascimento)
+VALUES (11, 'Sofia Pires',  'FEMININO',  TO_DATE('14.08.1993', 'DD.MM.YYYY'));
+INSERT INTO socio (numero, nome, genero, nascimento)
+VALUES (12, 'Tiago Nunes',  'MASCULINO', TO_DATE('21.05.1987', 'DD.MM.YYYY'));
+
+-- Pedido 4.
+INSERT INTO socio (numero, nome, genero, nascimento)
+VALUES (13, 'Alex Rocha',   'OUTRO',     TO_DATE('02.02.1999', 'DD.MM.YYYY'));
+
 -- ----------------------------------------------------------------------------
 -- Veículos.
 -- ----------------------------------------------------------------------------
@@ -58,6 +72,20 @@ VALUES ('HH-08-HH', 'Fiat',    'Punto', 2017, 'White',          7);
 INSERT INTO veiculo (matricula, marca, modelo, ano, cor, socio)
 VALUES ('II-09-II', 'Seat',    'Ibiza', 2020, 'Evening Orchid', 9);
 
+-- Pedido 3 (Sofia e Tiago têm 2 veículos cada, acima da média).
+INSERT INTO veiculo (matricula, marca, modelo, ano, cor, socio)
+VALUES ('JJ-10-JJ', 'Toyota',  'Yaris', 2019, 'Black',          11);
+INSERT INTO veiculo (matricula, marca, modelo, ano, cor, socio)
+VALUES ('KK-11-KK', 'Peugeot', '208',   2021, 'Grey',           11);
+INSERT INTO veiculo (matricula, marca, modelo, ano, cor, socio)
+VALUES ('LL-12-LL', 'Toyota',  'Yaris', 2018, 'White',          12);
+INSERT INTO veiculo (matricula, marca, modelo, ano, cor, socio)
+VALUES ('MM-13-MM', 'Peugeot', '208',   2022, 'Blue',           12);
+
+-- Pedido 4.
+INSERT INTO veiculo (matricula, marca, modelo, ano, cor, socio)
+VALUES ('NN-14-NN', 'Honda',   'Jazz',  2016, 'Green',          13);
+
 -- ----------------------------------------------------------------------------
 -- Turnos.
 -- ----------------------------------------------------------------------------
@@ -83,6 +111,12 @@ VALUES (6, 1675, TO_DATE('12.04.2022 08:00', 'DD.MM.YYYY HH24:MI'),
 INSERT INTO turno (id, mecanico, desde, ate)
 VALUES (7, 1675, TO_DATE('30.09.2019 08:00', 'DD.MM.YYYY HH24:MI'),
                  TO_DATE('30.09.2019 16:00', 'DD.MM.YYYY HH24:MI'));
+INSERT INTO turno (id, mecanico, desde, ate)
+VALUES (8, 1675, TO_DATE('10.06.2025 08:00', 'DD.MM.YYYY HH24:MI'),
+                 TO_DATE('10.06.2025 16:00', 'DD.MM.YYYY HH24:MI'));
+INSERT INTO turno (id, mecanico, desde, ate)
+VALUES (9, 2000, TO_DATE('11.06.2025 08:00', 'DD.MM.YYYY HH24:MI'),
+                 TO_DATE('11.06.2025 16:00', 'DD.MM.YYYY HH24:MI'));
 
 -- ----------------------------------------------------------------------------
 -- Pedidos para o pedido de dados 1.
@@ -211,5 +245,64 @@ VALUES ('HH-08-HH', TO_DATE('07.04.2024 19:00', 'DD.MM.YYYY HH24:MI'),
 -- Marta (8): sem veículos nem pedidos (nunca fez). DEVE aparecer.
 -- Diana (9): tem veículo Evening Orchid. NÃO deve aparecer.
 -- Rui (10): nome não começa por D nem M. NÃO deve aparecer.
+
+-- ----------------------------------------------------------------------------
+-- Pedidos para o pedido de dados 3.
+-- Mecânicos existentes: 1675 e 2000.
+-- ----------------------------------------------------------------------------
+
+-- Sofia (11): 1675 (30 min) e 2000 (exatamente 1 hora), 2 veículos.
+-- DEVE aparecer (testa o limite de 1 hora).
+INSERT INTO pedido (veiculo, data, problema, estado, turno, desde, ate)
+VALUES ('JJ-10-JJ', TO_DATE('10.06.2025 09:00', 'DD.MM.YYYY HH24:MI'),
+        'Bateria descarregada', 'ASSISTÊNCIA CONCLUÍDA', 8,
+        TO_DATE('10.06.2025 09:15', 'DD.MM.YYYY HH24:MI'),
+        TO_DATE('10.06.2025 09:45', 'DD.MM.YYYY HH24:MI'));
+INSERT INTO pedido (veiculo, data, problema, estado, turno, desde, ate)
+VALUES ('KK-11-KK', TO_DATE('11.06.2025 10:00', 'DD.MM.YYYY HH24:MI'),
+        'Sem combustivel', 'ASSISTÊNCIA CONCLUÍDA', 9,
+        TO_DATE('11.06.2025 10:15', 'DD.MM.YYYY HH24:MI'),
+        TO_DATE('11.06.2025 11:15', 'DD.MM.YYYY HH24:MI'));
+
+-- Tiago (12): 1675 (30 min), mas com 2000 demorou 2 horas.
+-- NÃO deve aparecer.
+INSERT INTO pedido (veiculo, data, problema, estado, turno, desde, ate)
+VALUES ('LL-12-LL', TO_DATE('10.06.2025 11:00', 'DD.MM.YYYY HH24:MI'),
+        'Bateria descarregada', 'ASSISTÊNCIA CONCLUÍDA', 8,
+        TO_DATE('10.06.2025 11:15', 'DD.MM.YYYY HH24:MI'),
+        TO_DATE('10.06.2025 11:45', 'DD.MM.YYYY HH24:MI'));
+INSERT INTO pedido (veiculo, data, problema, estado, turno, desde, ate)
+VALUES ('MM-13-MM', TO_DATE('11.06.2025 12:00', 'DD.MM.YYYY HH24:MI'),
+        'Motor nao arranca', 'ASSISTÊNCIA CONCLUÍDA', 9,
+        TO_DATE('11.06.2025 12:15', 'DD.MM.YYYY HH24:MI'),
+        TO_DATE('11.06.2025 14:15', 'DD.MM.YYYY HH24:MI'));
+
+-- Ana (1): conhece 1675 e 2000 (1 hora cada), mas só tem 1 veículo.
+-- NÃO deve aparecer.
+-- Beatriz (2): tem 2 veículos, mas só conhece o 1675.
+-- NÃO deve aparecer.
+
+-- ----------------------------------------------------------------------------
+-- Pedidos para o pedido de dados 4.
+-- (Estado ASSISTÊNCIA PEDIDA: ainda sem turno, desde, e até.)
+-- ----------------------------------------------------------------------------
+
+-- Sofia (11): 1 pedido em 2022, empata com a Carla (3) nas mulheres.
+-- Ambas DEVEM aparecer em 2022.
+INSERT INTO pedido (veiculo, data, problema, estado, turno, desde, ate)
+VALUES ('JJ-10-JJ', TO_DATE('05.05.2022 10:00', 'DD.MM.YYYY HH24:MI'),
+        'Sem combustivel', 'ASSISTÊNCIA PEDIDA', NULL, NULL, NULL);
+
+-- Alex (13), género OUTRO: 3 pedidos em 2025 (mais do que todos).
+-- NÃO deve aparecer (só mulheres e homens).
+INSERT INTO pedido (veiculo, data, problema, estado, turno, desde, ate)
+VALUES ('NN-14-NN', TO_DATE('01.03.2025 10:00', 'DD.MM.YYYY HH24:MI'),
+        'Bateria descarregada', 'ASSISTÊNCIA PEDIDA', NULL, NULL, NULL);
+INSERT INTO pedido (veiculo, data, problema, estado, turno, desde, ate)
+VALUES ('NN-14-NN', TO_DATE('02.03.2025 10:00', 'DD.MM.YYYY HH24:MI'),
+        'Bateria descarregada', 'ASSISTÊNCIA PEDIDA', NULL, NULL, NULL);
+INSERT INTO pedido (veiculo, data, problema, estado, turno, desde, ate)
+VALUES ('NN-14-NN', TO_DATE('03.03.2025 10:00', 'DD.MM.YYYY HH24:MI'),
+        'Bateria descarregada', 'ASSISTÊNCIA PEDIDA', NULL, NULL, NULL);
 
 COMMIT;
