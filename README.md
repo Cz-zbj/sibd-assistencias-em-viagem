@@ -4,7 +4,8 @@ Group project for the course **Information Systems and Databases** (*Sistemas de
 BSc in Computer Engineering, Faculty of Sciences of the University of Lisbon (FCUL), academic year 2026/2027.
 
 The project designs a relational database for a car club's roadside-assistance service, going from a
-conceptual **entity-relationship model** to an **Oracle SQL schema** with integrity constraints and sample data.
+conceptual **entity-relationship model** to an **Oracle SQL schema** with integrity constraints and sample data,
+and finally to **SQL queries** that answer business questions about the data.
 
 > The project itself was written in Portuguese, so table names, column names and comments in the code are in Portuguese.
 
@@ -28,6 +29,10 @@ A car club wants to manage the roadside-assistance requests made by its members.
 │   └── EA-RIA.pdf                # Diagram + additional integrity constraints
 ├── etapa2-modelo-relacional/
 │   └── SIBD-2627-G06-E2.sql      # DROP / CREATE TABLE / INSERT INTO (Oracle)
+├── etapa3-consultas-sql/
+│   ├── SIBD-2627-G06-E3.sql      # The four SQL queries (submitted version)
+│   └── test/
+│       └── SIBD-2627-G06-dados.sql  # Test data used to validate the queries
 ├── docs/
 │   ├── etapa1-diagrama-ea.png       # ER diagram image (light theme)
 │   └── etapa1-diagrama-ea-dark.png  # ER diagram image (dark theme)
@@ -40,7 +45,7 @@ A car club wants to manage the roadside-assistance requests made by its members.
 |---|---|---|
 | 1 — Conceptual model | Entity-relationship diagram and additional integrity constraints | ✅ Done |
 | 2 — Relational model | Translation into a relational schema with SQL DDL, constraints, and sample data with SQL DML | ✅ Done |
-| 3 | — | 🚧 In progress |
+| 3 — SQL queries | Four data requests translated into SQL queries, validated with test data | ✅ Done |
 
 ### Stage 1 — Conceptual model
 
@@ -103,6 +108,43 @@ Constraints that **cannot be enforced** with `CHECK` / `UNIQUE` / keys alone
 (because they involve several rows, several tables, or the current date) are listed in a comment
 at the top of the script, e.g. a mechanic's shifts must not overlap.
 
+### Stage 3 — SQL queries
+
+> In this stage, the starting point was a **simplified relational schema provided by the teaching staff**
+> (not our Stage 2 schema). It has only four tables:
+
+| Table | Description |
+|---|---|
+| `socio` | Member (`numero`, `nome`, `genero`, `nascimento`) |
+| `veiculo` | Vehicle owned by a member (`matricula`, `marca`, `modelo`, `ano`, `cor`, `socio`) |
+| `turno` | Shift of a mechanic (`id`, `mecanico`, `desde`, `ate`) |
+| `pedido` | Assistance request for a vehicle (`veiculo`, `data`, `problema`, `estado`, `turno`, `desde`, `ate`) |
+
+```mermaid
+erDiagram
+    socio ||--o{ veiculo : "owns"
+    veiculo ||--o{ pedido : "for"
+    turno |o--o{ pedido : "assigned to"
+```
+
+The four data requests and the main SQL techniques used to answer them:
+
+| # | Data request (summary) | Main techniques |
+|---|---|---|
+| 1 | Female members born in 1990 with a silver Opel Corsa, whose requests (2016–2026) were handled by mechanic 1675, with the vehicle's age at each request | Joins across four tables, `TO_CHAR` on dates, computed column, multi-column `ORDER BY` |
+| 2 | Members whose name starts with D or M, with at most five flat-tyre requests between 12:00 and 18:00, and no *Evening Orchid* vehicle | `LIKE`, `NOT IN` subqueries, `GROUP BY` + `HAVING` |
+| 3 | Members who "know" every mechanic (requests handled by all of them, each lasting at most one hour) and own more vehicles than average | Relational division with double `NOT EXISTS`, `AVG(COUNT(*))` in `HAVING`, date arithmetic |
+| 4 | Members with the most requests in each year, separately for women and men, including ties | `GROUP BY` year and gender, correlated subquery with `>= ALL` |
+
+All queries follow the course guidelines: they must run without errors, avoid unnecessary tables and
+subqueries, and use `DISTINCT` only when it is really needed (none of the four needed it).
+
+**Testing.** The file [`test/SIBD-2627-G06-dados.sql`](etapa3-consultas-sql/test/SIBD-2627-G06-dados.sql)
+fills the four tables with hand-made test data. For each query it includes rows that **should** appear
+and rows that differ in **exactly one condition** and should **not** appear (for example, a member born in 1991,
+a vehicle with a different colour, an assistance that took two hours, a tie between two members in the same year).
+Comments in the file state the expected outcome of each case.
+
 ## How to run
 
 The script targets **Oracle Database** (it uses `NUMBER`, `CASCADE CONSTRAINTS` and `REGEXP_LIKE`).
@@ -117,6 +159,25 @@ The script targets **Oracle Database** (it uses `NUMBER`, `CASCADE CONSTRAINTS` 
 On the first run, the `DROP TABLE` statements fail because the tables don't exist yet.
 This is expected and does not affect the rest of the script.
 
+**Stage 3.** The queries run against the simplified four-table schema described above
+(the schema script itself belongs to the teaching staff and is not included):
+
+1. Create the four tables `socio`, `veiculo`, `turno` and `pedido`;
+2. Load the test data:
+
+   ```sql
+   @etapa3-consultas-sql/test/SIBD-2627-G06-dados.sql
+   ```
+
+3. Run the queries:
+
+   ```sql
+   @etapa3-consultas-sql/SIBD-2627-G06-E3.sql
+   ```
+
+Stage 2 and Stage 3 use tables with the same names (`socio`, `veiculo`, `turno`) but different structures,
+so they should not be loaded into the same database user at the same time.
+
 ## Authors — Group 06
 
 - Cristiano Zhou
@@ -126,5 +187,5 @@ This is expected and does not affect the rest of the script.
 
 ## Note
 
-Academic work. The assignment statements and the Stage 2 reference diagram belong to the
-SIBD teaching staff at FCUL and are not included in this repository.
+Academic work. The assignment statements, the Stage 2 reference diagram and the Stage 3 schema
+belong to the SIBD teaching staff at FCUL and are not included in this repository.
