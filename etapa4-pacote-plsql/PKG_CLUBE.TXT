@@ -1,0 +1,205 @@
+SIBD 2026/2027 - Etapa 4 do Projeto
+Grupo 06
+
+Cristiano Zhou,  nº 65581, TP13
+Sofia Ye,        nº 65637, TP13
+Bruno Xu,        nº 65677, TP13
+ShangCheng Lin,  nº 65645, TP13
+
+-------------------------------------------------------------------------------
+OTIMIZAÇÃO DO DESEMPENHO DA INTERROGAÇÃO DE pkg_clube.lista_veiculos
+-------------------------------------------------------------------------------
+
+Interrogação:
+
+  SELECT matricula, marca, modelo, ano
+    FROM veiculo
+   WHERE (socio = socio_in)
+     AND (ano >= ano_in);
+
+Análise:
+
+  A tabela veiculo só tem o índice criado automaticamente para a chave
+  primária (matricula). Não existe índice sobre a chave estrangeira socio,
+  logo a interrogação obriga a uma pesquisa completa da tabela.
+
+  As duas condições do WHERE aparecem sempre juntas, uma de igualdade
+  (socio) e outra de intervalo (ano). Foi criado um índice composto sobre
+  (socio, ano), com o atributo da condição de igualdade em primeiro lugar.
+  Assim, as entradas de um sócio com ano >= ano_in ficam seguidas nas folhas
+  da árvore B+ e são obtidas com uma pesquisa por intervalo no índice.
+
+  CREATE INDEX idx_veiculo_socio_ano ON veiculo (socio, ano);
+
+Abordagem (segundo o guião da aula teórica de desenho físico):
+
+  1. Inserção de 2000 sócios e 50000 veículos (25 veículos por sócio, com
+     anos de fabrico entre 1990 e 2025).
+  2. Recolha de estatísticas sobre a tabela veiculo.
+  3. Medição do tempo de 10000 execuções da interrogação, sem índice.
+  4. Plano de execução da interrogação, sem índice.
+  5. Criação do índice.
+  6. Medição do tempo e plano de execução, com índice.
+  7. Remoção dos dados de teste (o índice continua criado).
+
+  O plano de execução foi obtido com EXPLAIN PLAN e DBMS_XPLAN.DISPLAY,
+  porque o utilizador não tem permissões para SET AUTOTRACE (V$SQL).
+
+-------------------------------------------------------------------------------
+SCRIPT
+-------------------------------------------------------------------------------
+
+SET SERVEROUTPUT ON
+
+DROP INDEX idx_veiculo_socio_ano;
+
+-- 1. Dados de teste: 2000 sócios (1001 a 3000) e 50000 veículos.
+
+BEGIN
+  FOR i IN 1001 .. 3000 LOOP
+    INSERT INTO socio (numero, nome, genero, nascimento)
+         VALUES (i, 'Socio ' || i, 'OUTRO', TO_DATE('01.01.1980', 'DD.MM.YYYY'));
+  END LOOP;
+
+  FOR i IN 1 .. 50000 LOOP
+    INSERT INTO veiculo (matricula, marca, modelo, ano, cor, socio)
+         VALUES (CHR(65 + TRUNC(i / 10000)) || 'Z-' ||
+                 SUBSTR(LPAD(MOD(i, 10000), 4, '0'), 1, 2) || '-' ||
+                 SUBSTR(LPAD(MOD(i, 10000), 4, '0'), 3, 2),
+                 'Marca', 'Modelo', 1990 + MOD(i, 36), 'Cor',
+                 1001 + MOD(i, 2000));
+  END LOOP;
+END;
+/
+
+COMMIT;
+
+-- 2. Estatísticas sobre a tabela.
+
+EXECUTE DBMS_STATS.GATHER_TABLE_STATS(USER, 'VEICULO');
+
+SELECT num_rows, avg_row_len, blocks, num_rows / blocks
+  FROM user_tables
+ WHERE table_name = 'VEICULO';
+
+-- 3. Tempo de execução sem índice (10000 execuções).
+
+SET TIMING ON
+
+DECLARE
+  CURSOR c IS SELECT matricula, marca, modelo, ano
+                FROM veiculo
+               WHERE (socio = 1500)
+                 AND (ano >= 2010);
+BEGIN
+  FOR i IN 1 .. 10000 LOOP
+    FOR o IN c LOOP NULL; END LOOP;
+  END LOOP;
+END;
+/
+
+SET TIMING OFF
+
+-- 4. Plano de execução sem índice.
+
+EXPLAIN PLAN FOR
+SELECT matricula, marca, modelo, ano
+  FROM veiculo
+ WHERE (socio = 1500)
+   AND (ano >= 2010);
+
+SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY);
+
+-- 5. Criação do índice.
+
+CREATE INDEX idx_veiculo_socio_ano ON veiculo (socio, ano);
+
+-- 6. Tempo de execução e plano de execução com índice.
+
+SET TIMING ON
+
+DECLARE
+  CURSOR c IS SELECT matricula, marca, modelo, ano
+                FROM veiculo
+               WHERE (socio = 1500)
+                 AND (ano >= 2010);
+BEGIN
+  FOR i IN 1 .. 10000 LOOP
+    FOR o IN c LOOP NULL; END LOOP;
+  END LOOP;
+END;
+/
+
+SET TIMING OFF
+
+EXPLAIN PLAN FOR
+SELECT matricula, marca, modelo, ano
+  FROM veiculo
+ WHERE (socio = 1500)
+   AND (ano >= 2010);
+
+SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY);
+
+-- 7. Remoção dos dados de teste (o índice fica criado).
+
+DELETE FROM veiculo WHERE (socio > 1000);
+DELETE FROM socio WHERE (numero > 1000);
+COMMIT;
+
+-------------------------------------------------------------------------------
+RESULTADOS
+-------------------------------------------------------------------------------
+
+Estatísticas da tabela veiculo:
+
+  NUM_ROWS AVG_ROW_LEN     BLOCKS NUM_ROWS/BLOCKS
+---------- ----------- ---------- ---------------
+     50001          58        370      135.137838
+
+Sem índice:
+
+  Tempo de 10000 execuções: 00:00:42.908 (4.29 ms por execução)
+
+-----------------------------------------------------------------------------
+| Id  | Operation         | Name    | Rows  | Bytes | Cost (%CPU)| Time     |
+-----------------------------------------------------------------------------
+|   0 | SELECT STATEMENT  |         |    11 |   594 |   103   (1)| 00:00:02 |
+|*  1 |  TABLE ACCESS FULL| VEICULO |    11 |   594 |   103   (1)| 00:00:02 |
+-----------------------------------------------------------------------------
+
+Predicate Information (identified by operation id):
+---------------------------------------------------
+   1 - filter("SOCIO"=1500 AND "ANO">=2010)
+
+Com índice:
+
+  Tempo de 10000 execuções: 00:00:01.078 (0.108 ms por execução)
+
+-----------------------------------------------------------------------------------------------------
+| Id  | Operation                   | Name                  | Rows  | Bytes | Cost (%CPU)| Time     |
+-----------------------------------------------------------------------------------------------------
+|   0 | SELECT STATEMENT            |                       |    11 |   594 |    14   (0)| 00:00:01 |
+|   1 |  TABLE ACCESS BY INDEX ROWID| VEICULO               |    11 |   594 |    14   (0)| 00:00:01 |
+|*  2 |   INDEX RANGE SCAN          | IDX_VEICULO_SOCIO_ANO |    11 |       |     2   (0)| 00:00:01 |
+-----------------------------------------------------------------------------------------------------
+
+Predicate Information (identified by operation id):
+---------------------------------------------------
+   2 - access("SOCIO"=1500 AND "ANO">=2010)
+
+-------------------------------------------------------------------------------
+CONCLUSÃO
+-------------------------------------------------------------------------------
+
+  Sem índice, a interrogação faz uma pesquisa completa da tabela (TABLE
+  ACCESS FULL), lendo as 370 páginas para devolver cerca de 11 veículos;
+  as condições são aplicadas como filtro a cada registo lido (filter).
+
+  Com o índice composto, o SGBD faz uma pesquisa por intervalo no índice
+  (INDEX RANGE SCAN), usando as duas condições para aceder diretamente às
+  entradas pretendidas (access), e só depois lê os registos dos veículos
+  através dos respetivos RIDs (TABLE ACCESS BY INDEX ROWID).
+
+  O custo estimado passou de 103 para 14 e o tempo médio de execução passou
+  de 4.29 ms para 0.108 ms, ou seja, cerca de 2.5% do tempo inicial (cerca
+  de 40 vezes mais rápido).
